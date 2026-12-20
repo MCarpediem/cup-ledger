@@ -23,6 +23,7 @@ try {
       try { await page.getByRole('button', { name: '开始我的饮品日记' }).waitFor({ timeout: 10000 }); }
       catch { throw new Error(`Production app failed to open: ${errors.join('; ')}; ${await page.locator('body').innerText()}`); }
       await page.getByRole('button', { name: '开始我的饮品日记' }).click();
+      await page.getByRole('heading', { name: '今天，喝了些什么？', exact: true }).waitFor();
       await page.goto('http://127.0.0.1:4174/cup-ledger/templates/new');
       await page.getByRole('button', { name: '拍照识别营养标签' }).click();
       const data = await page.evaluate(() => {

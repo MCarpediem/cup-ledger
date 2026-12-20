@@ -34,6 +34,40 @@ async function mockOcr(page: Page, text: string, mode: 'success' | 'error' | 'pe
   ` }));
 }
 
+test('mobile scanner fills both viewport edges before, during and after recognition', async ({ page }, testInfo) => {
+  await mockOcr(page, '', 'pending');
+  await openDrink(page);
+  await page.getByRole('button', { name: '拍照识别营养标签' }).click();
+  const dialog = page.getByRole('dialog', { name: '识别营养标签' });
+  async function checkEdges() {
+    for (const width of [320, 360, 390, 414, 600]) {
+      await page.setViewportSize({ width, height: 850 });
+      await expect.poll(async () => {
+        const bounds = await dialog.boundingBox();
+        return bounds ? Math.abs(bounds.x) + Math.abs(bounds.x + bounds.width - width) : Infinity;
+      }).toBeLessThan(1);
+      expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    }
+  }
+  await checkEdges();
+  await dialog.getByLabel('选择营养标签图片').setInputFiles(await photo(page));
+  await expect(dialog.getByRole('status')).toBeVisible();
+  await checkEdges();
+  await dialog.getByRole('button', { name: '取消识别', exact: true }).click();
+  await mockOcr(page, 'Per 100ml\nTotal Sugars 10.6g\nProtein 1.2g\nCaffeine 20mg\nEnergy 40kcal');
+  await dialog.getByRole('button', { name: '重新识别这张图片' }).click();
+  await expect(dialog.getByRole('heading', { name: '核对识别结果' })).toBeVisible();
+  await checkEdges();
+  await page.setViewportSize({ width: 390, height: 850 });
+  await dialog.screenshot({ path: testInfo.outputPath('scanner-full-width.png') });
+  await page.setViewportSize({ width: 900, height: 850 });
+  const bounds = (await dialog.boundingBox())!;
+  expect(bounds.width).toBe(560);
+  expect(Math.abs(bounds.x - (900 - bounds.width) / 2)).toBeLessThan(1);
+  await dialog.getByRole('button', { name: '取消并返回' }).click();
+  await expect(page.getByRole('button', { name: '拍照识别营养标签' })).toBeFocused();
+});
+
 test('label review requires confirmation, preserves zero, clears unknowns and saves a snapshot', async ({ page }) => {
   await mockOcr(page, '每100ml\n能量 168kJ\n蛋白质 0g\n碳水化合物 10.6g');
   await openDrink(page);
@@ -56,6 +90,7 @@ test('label review requires confirmation, preserves zero, clears unknowns and sa
   await expect(page.getByRole('spinbutton', { name: '咖啡因', exact: true })).toHaveValue('');
   await expect(page.getByRole('button', { name: '按每 100 ml 填写' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '保存这一杯', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('这一杯，已经记下了。');
   await page.reload();
   await page.getByRole('link', { name: '编辑 可口可乐' }).click();
   await expect(page.getByRole('spinbutton', { name: '饮品总糖', exact: true })).toHaveValue('34.98');

@@ -8,6 +8,8 @@ import { allSources, metricInfo, zeroNutrition, type Basis, type Beverage, type 
 import { BackHeader, Badge, ErrorMessage, errorText } from './components';
 import styles from './App.module.css';
 import { CategoryPicker } from './CategoryPicker';
+import { LabelScanner } from './LabelScanner';
+import { labelNutrients, labelValuesForForm } from './labelNutrition';
 
 const editableNutrients = ['caffeine', 'sugar', 'protein', 'calories'] as const;
 const containers = [{ name: '小杯', ml: 150 }, { name: '玻璃杯', ml: 250 }, { name: '易拉罐', ml: 330 }, { name: '马克杯', ml: 350 }, { name: '中杯 / 瓶装', ml: 500 }, { name: '大杯', ml: 700 }];
@@ -117,6 +119,12 @@ export function DrinkForm({ template, record, templateMode = false, reselected =
       {!templateMode && <><div className={styles.quantity}><label htmlFor="quantity">数量 <small>杯 / 瓶 / 份</small></label><div><button type="button" aria-label="减少份数" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)}><Minus size={18} /></button><input id="quantity" aria-label="份数" type="number" min="1" max="100" required value={quantity || ''} onChange={e => setQuantity(Number(e.target.value))} /><button type="button" aria-label="增加份数" disabled={quantity >= 100} onClick={() => setQuantity(quantity + 1)}><Plus size={18} /></button></div></div><label>饮用时间<input aria-label="饮用时间" type="datetime-local" value={time} required max={localInputTime()} onChange={e => setTime(e.target.value)} /></label></>}
       </section>
       <section className={styles.formSection}><div className={styles.sectionTitle}><h2>营养成分</h2><span className={styles.muted}>默认展开 · 可修改</span></div><div className={styles.segmented} role="group" aria-label="营养填写基准"><button type="button" aria-pressed={basis === 'serving'} onClick={() => changeBasis('serving')}>按单份填写</button><button type="button" aria-pressed={basis === '100ml'} onClick={() => changeBasis('100ml')}>按每 100 ml 填写</button></div><p className={styles.footnote}>{template?.note ?? '请按包装标签填写，未知成分可以留空。'}{sweetAvailable && ' 甜度仅调整估算的添加糖，天然糖仍保留。'}</p>
+        <LabelScanner onApply={(values, labelBasis, servingMl) => {
+          setNutrition(current => ({ ...current, ...labelValuesForForm(values, labelBasis, servingMl, volume) }));
+          setBasis(labelBasis);
+          setSources(current => ({ ...current, ...Object.fromEntries(labelNutrients.map(key => [key, 'manual'])) }));
+          setDirty(true);
+        }} />
         <div className={styles.nutrientFields}>{editableNutrients.map(key => <label key={key}><span>{metricInfo[key].label}<small>{metricInfo[key].unit}</small></span><input aria-label={metricInfo[key].label} type="number" min="0" step="any" value={nutrition[key] === null ? '' : Math.round(nutrition[key]! * 10000) / 10000} placeholder="未填写" onChange={e => { setNutrition({ ...nutrition, [key]: e.target.value === '' ? null : Number(e.target.value) }); setSources({ ...sources, [key]: 'manual' }); setDirty(true); }} /><small>{nutrition[key] === null ? '未填写' : sources[key] === 'estimated' ? '估算' : '手动'}</small></label>)}</div>
         {category === 'alcohol' && <div className={styles.alcoholFields}><Wine size={20} /><label>酒精度 ABV（%）<input aria-label="酒精度 ABV" type="number" min="0" max="100" step="any" placeholder="未填写" value={abv ?? ''} onChange={e => { setAbv(e.target.value === '' ? null : Number(e.target.value)); setDirty(true); }} /></label><label>单份纯酒精（g）<input aria-label="单份纯酒精" type="number" min="0" step="any" placeholder="未填写" value={perServing.alcohol === null ? '' : Math.round(perServing.alcohol * 10000) / 10000} onChange={e => { setManualAlcohol(e.target.value === '' ? null : Number(e.target.value)); setAlcoholManual(true); setDirty(true); }} /></label><p className={styles.footnote}>{alcoholManual ? '手动值已保留；改变容量或酒精度不会自动覆盖。' : '估算：容量 × 酒精度 ÷ 100 × 0.789。'}</p>{alcoholManual && <button type="button" className={styles.textButton} onClick={() => { setAlcoholManual(false); setDirty(true); }}>恢复按酒精度估算</button>}</div>}
       </section>

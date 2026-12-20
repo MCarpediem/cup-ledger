@@ -4,13 +4,16 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/prepare-ocr.mjs",
+    "prebuild": "node scripts/prepare-ocr.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:ocr-build": "node tests/ocr-build.mjs",
     "test:docs": "pwsh -NoProfile -File tests/tech-plan.Tests.ps1",
-    "check": "npm run test:docs && npm run test && npm run build && npm run test:e2e"
+    "check": "npm run test:docs && npm run test && npm run build && npm run test:e2e && npm run test:ocr-build"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-sc": "^5.3.0",
@@ -22,10 +25,13 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.0",
-    "recharts": "^3.0.0"
+    "recharts": "^3.0.0",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

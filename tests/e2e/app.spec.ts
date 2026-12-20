@@ -618,6 +618,8 @@ test('new pages start at the top while back navigation restores the previous pos
   const recordLink = page.locator('a[href^="/record/"]').last();
   await expect(recordLink).toBeAttached();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBeTruthy();
+  // Finish the route's delayed scroll restoration before simulating user scrolling.
+  await page.clock.runFor(150);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await page.waitForTimeout(100);
